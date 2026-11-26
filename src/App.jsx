@@ -1,4 +1,3 @@
-
 import { Routes, Route } from 'react-router-dom'
 
 // Public Pages
@@ -18,7 +17,6 @@ import Profile from './student/pages/Profile'
 import MyCourses from './student/pages/MyCourses'
 import LearningProgress from './student/pages/LearningProgress'
 import QuizResults from './student/pages/QuizResults'
-
 
 // Instructor Pages
 import InstructorDashboard from './instructor/pages/InstructorDashboard'
@@ -44,16 +42,13 @@ import Pnf from './components/Pnf'
 function App() {
   return (
     <Routes>
-      {/* Public Pages */}
       <Route path="/" element={<Home />} />
       <Route path="/courses" element={<Courses />} />
       <Route path="/courses/:courseId" element={<CourseView />} />
 
-      {/* Authentication */}
       <Route path="/login" element={<Auth />} />
       <Route path="/register" element={<Auth />} />
 
-      {/* Student Pages */}
       <Route path="/student" element={<StudentDashboard />} />
       <Route path="/student/my-courses" element={<MyCourses />} />
       <Route path="/student/progress" element={<LearningProgress />} />
@@ -63,17 +58,15 @@ function App() {
       <Route path="/student/certificates" element={<Certificates />} />
       <Route path="/student/profile" element={<Profile />} />
 
-      {/* Instructor Pages */}
       <Route path="/instructor" element={<InstructorDashboard />} />
       <Route path="/instructor/courses" element={<InstructorCourses />} />
       <Route path="/instructor/create-course" element={<CreateCourse />} />
-      <Route path="/instructor/courses/:courseId/edit" element={<CreateCourse />}/>
+      <Route path="/instructor/courses/:courseId/edit" element={<CreateCourse />} />
       <Route path="/instructor/lessons" element={<ManageLessons />} />
       <Route path="/instructor/quizzes" element={<ManageQuizzes />} />
       <Route path="/instructor/students" element={<InstructorStudents />} />
       <Route path="/instructor/reviews" element={<InstructorReviews />} />
 
-      {/* Admin Pages */}
       <Route path="/admin" element={<AdminDashboard />} />
       <Route path="/admin/users" element={<AdminUsers />} />
       <Route path="/admin/courses" element={<AdminCourses />} />
@@ -82,7 +75,6 @@ function App() {
       <Route path="/admin/settings" element={<AdminSettings />} />
       <Route path="/admin/add-user" element={<AddUsers />} />
 
-      {/* 404 Page */}
       <Route path="*" element={<Pnf />} />
     </Routes>
   )

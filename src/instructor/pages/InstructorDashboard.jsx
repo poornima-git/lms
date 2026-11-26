@@ -26,37 +26,56 @@ function InstructorDashboard() {
     loadDashboard()
   }, [])
 
+  // Load dashboard data
   const loadDashboard = async () => {
-    setLoading(true)
-    setError('')
 
-    const [courseResponse, reviewResponse] = await Promise.all([
-      getInstructorCoursesAPI(),
-      getInstructorReviewsAPI()
-    ])
+    try {
 
-    if (courseResponse?.response) {
-      setError(
-        courseResponse.response.data?.message ||
-        'Unable to load instructor courses.'
+      setLoading(true)
+      setError('')
+
+      const [courseResponse, reviewResponse] = await Promise.all([
+        getInstructorCoursesAPI(),
+        getInstructorReviewsAPI()
+      ])
+
+      if (courseResponse?.response) {
+        throw new Error(
+          courseResponse.response.data?.message ||
+          'Unable to load instructor courses.'
+        )
+      }
+
+      if (reviewResponse?.response) {
+        throw new Error(
+          reviewResponse.response.data?.message ||
+          'Unable to load instructor reviews.'
+        )
+      }
+
+      setCourses(
+        Array.isArray(courseResponse?.data)
+          ? courseResponse.data
+          : []
       )
-      setLoading(false)
-      return
-    }
 
-    if (reviewResponse?.response) {
-      setError(
-        reviewResponse.response.data?.message ||
-        'Unable to load instructor reviews.'
+      setReviews(
+        Array.isArray(reviewResponse?.data)
+          ? reviewResponse.data
+          : []
       )
+
+    } catch (err) {
+
+      setError(
+        err.message || 'Unable to load dashboard data.'
+      )
+
+    } finally {
+
       setLoading(false)
-      return
+
     }
-
-    setCourses(courseResponse?.data || [])
-    setReviews(reviewResponse?.data || [])
-
-    setLoading(false)
   }
 
   // Dashboard statistics
@@ -71,6 +90,18 @@ function InstructorDashboard() {
     course => course.status === 'published'
   ).length
 
+  const pendingCourses = courses.filter(
+    course => course.status === 'pending'
+  ).length
+
+  const draftCourses = courses.filter(
+    course => course.status === 'draft'
+  ).length
+
+  const rejectedCourses = courses.filter(
+    course => course.status === 'rejected'
+  ).length
+
   const averageRating = reviews.length > 0
     ? (
         reviews.reduce(
@@ -80,6 +111,7 @@ function InstructorDashboard() {
       ).toFixed(1)
     : 'N/A'
 
+  // Statistics cards
   const statistics = [
     {
       title: 'Total Courses',
@@ -97,15 +129,35 @@ function InstructorDashboard() {
       color: 'text-green-600'
     },
     {
+      title: 'Pending Courses',
+      value: pendingCourses,
+      color: 'text-yellow-600'
+    },
+    {
+      title: 'Draft Courses',
+      value: draftCourses,
+      color: 'text-gray-600'
+    },
+    {
+      title: 'Rejected Courses',
+      value: rejectedCourses,
+      color: 'text-red-600'
+    },
+    {
       title: 'Average Rating',
       value: averageRating,
       color: 'text-yellow-500'
     }
   ]
 
-  // Display the latest three courses
-  const recentCourses = [...courses]
-    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+  // Display the latest three published courses
+  const recentCourses = courses
+    .filter(course => course.status === 'published')
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt || 0) -
+        new Date(a.createdAt || 0)
+    )
     .slice(0, 3)
 
   // Quick action links
@@ -157,24 +209,26 @@ function InstructorDashboard() {
           {loading ? (
 
             <div className="mt-10 text-center">
-              <p className="text-primary font-semibold">
+              <p className="font-semibold text-primary">
                 Loading dashboard...
               </p>
             </div>
 
           ) : error ? (
 
-            <div className="mt-8 bg-white rounded-xl p-6 text-center">
+            <div className="mt-8 rounded-xl bg-white p-6 text-center">
+
               <p className="text-red-500">
                 {error}
               </p>
 
               <button
                 onClick={loadDashboard}
-                className="mt-4 bg-primary text-white px-5 py-2 rounded-lg"
+                className="mt-4 rounded-lg bg-primary px-5 py-2 text-white"
               >
                 Try Again
               </button>
+
             </div>
 
           ) : (
@@ -182,13 +236,15 @@ function InstructorDashboard() {
             <>
 
               {/* Dashboard Statistics */}
-              <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 
                 {statistics.map((item, index) => (
+
                   <div
                     key={index}
                     className="rounded-xl bg-white p-6 shadow-sm"
                   >
+
                     <p className="text-sm text-gray-500">
                       {item.title}
                     </p>
@@ -196,7 +252,9 @@ function InstructorDashboard() {
                     <h2 className={`mt-3 text-3xl font-bold ${item.color}`}>
                       {item.value}
                     </h2>
+
                   </div>
+
                 ))}
 
               </div>
@@ -204,18 +262,18 @@ function InstructorDashboard() {
               {/* Recent Courses and Quick Actions */}
               <div className="mt-8 grid gap-6 lg:grid-cols-2">
 
-                {/* Recent Courses */}
+                {/* Recent Published Courses */}
                 <section className="rounded-xl bg-white p-6 shadow-sm">
 
                   <h2 className="text-xl font-bold text-navy">
-                    Recent Courses
+                    Recent Published Courses
                   </h2>
 
                   <div className="mt-5 space-y-4">
 
                     {recentCourses.length > 0 ? (
 
-                      recentCourses.map((course) => (
+                      recentCourses.map(course => (
 
                         <div
                           key={course._id}
@@ -223,27 +281,19 @@ function InstructorDashboard() {
                         >
 
                           <div className="min-w-0">
+
                             <h3 className="font-semibold">
                               {course.title}
                             </h3>
 
                             <p className="text-sm text-gray-500">
-                              {course.status === 'published'
-                                ? `${course.studentCount || 0} students`
-                                : 'Course content in progress'}
+                              {course.studentCount || 0} students
                             </p>
+
                           </div>
 
-                          <span
-                            className={`shrink-0 rounded-full px-3 py-1 text-xs capitalize ${
-                              course.status === 'published'
-                                ? 'bg-green-100 text-green-700'
-                                : course.status === 'draft'
-                                  ? 'bg-gray-100 text-gray-600'
-                                  : 'bg-yellow-100 text-yellow-700'
-                            }`}
-                          >
-                            {course.status}
+                          <span className="shrink-0 rounded-full bg-green-100 px-3 py-1 text-xs capitalize text-green-700">
+                            Published
                           </span>
 
                         </div>
@@ -252,8 +302,8 @@ function InstructorDashboard() {
 
                     ) : (
 
-                      <p className="text-gray-500 text-sm py-4">
-                        You haven't created any courses yet.
+                      <p className="py-4 text-sm text-gray-500">
+                        No published courses available yet.
                       </p>
 
                     )}
@@ -279,6 +329,7 @@ function InstructorDashboard() {
                   <div className="mt-5 space-y-3">
 
                     {quickActions.map((action, index) => (
+
                       <Link
                         key={index}
                         to={action.path}
@@ -286,6 +337,7 @@ function InstructorDashboard() {
                       >
                         {action.title}
                       </Link>
+
                     ))}
 
                   </div>

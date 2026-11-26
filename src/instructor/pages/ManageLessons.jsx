@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import InstructorHeader from '../components/InstructorHeader'
 import InstructorSidebar from '../components/InstructorSidebar'
 
@@ -28,7 +28,7 @@ function ManageLessons() {
   }
 
   const [courses, setCourses] = useState([])
-  const [selectedCourse, setSelectedCourse] = useState(initialCourseId || '')
+  const [selectedCourse, setSelectedCourse] = useState('')
 
   const [lessons, setLessons] = useState([])
   const [lessonData, setLessonData] = useState(initialForm)
@@ -57,7 +57,7 @@ function ManageLessons() {
     }
   }, [selectedCourse])
 
-  // Get instructor courses
+  // Get only published instructor courses
   const loadCourses = async () => {
     setLoading(true)
 
@@ -72,7 +72,9 @@ function ManageLessons() {
       return
     }
 
-    const courseList = response?.data || []
+    const courseList = (response?.data || []).filter(
+      course => course.status === 'published'
+    )
 
     setCourses(courseList)
 
@@ -86,6 +88,7 @@ function ManageLessons() {
       )
     } else {
       setSelectedCourse('')
+      setLessons([])
     }
 
     setLoading(false)
@@ -411,7 +414,7 @@ function ManageLessons() {
                 className="w-full max-w-md rounded-lg border border-gray-300 px-4 py-3"
               >
                 {courses.length === 0 && (
-                  <option value="">No courses available</option>
+                  <option value="">No published courses available</option>
                 )}
 
                 {courses.map(course => (
@@ -423,9 +426,22 @@ function ManageLessons() {
             </div>
 
             {courses.length === 0 && !loading && (
-              <p className="mt-4 text-sm text-red-600">
-                Please create a course before adding lessons.
-              </p>
+              <div className="mt-4 rounded-lg bg-yellow-50 p-4 text-sm text-yellow-800">
+                <p className="font-semibold">
+                  No published courses available.
+                </p>
+
+                <p className="mt-1">
+                  Lessons can be added only after your course is published by the admin.
+                </p>
+
+                <Link
+                  to="/instructor/courses"
+                  className="mt-2 inline-block font-semibold text-primary hover:underline"
+                >
+                  View my courses →
+                </Link>
+              </div>
             )}
 
             <h2 className="mt-8 text-xl font-bold text-navy">
@@ -434,182 +450,188 @@ function ManageLessons() {
 
             <form onSubmit={handleSubmit}>
 
-              {/* Lesson Title and Type */}
-              <div className="mt-5 grid gap-5 md:grid-cols-2">
+              <fieldset
+                disabled={!selectedCourse || saving}
+                className="contents"
+              >
 
-                <div>
+                {/* Lesson Title and Type */}
+                <div className="mt-5 grid gap-5 md:grid-cols-2">
+
+                  <div>
+                    <label className="mb-2 block font-semibold">
+                      Lesson Title
+                    </label>
+
+                    <input
+                      type="text"
+                      name="title"
+                      value={lessonData.title}
+                      onChange={handleChange}
+                      placeholder="Enter lesson title"
+                      required
+                      className="w-full rounded-lg border border-gray-300 px-4 py-3"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block font-semibold">
+                      Lesson Type
+                    </label>
+
+                    <select
+                      name="type"
+                      value={lessonData.type}
+                      onChange={handleTypeChange}
+                      className="w-full rounded-lg border border-gray-300 px-4 py-3"
+                    >
+                      <option value="Video">Video</option>
+                      <option value="PDF Material">PDF Material</option>
+                      <option value="Text Lesson">Text Lesson</option>
+                    </select>
+                  </div>
+
+                </div>
+
+                {/* Video URL */}
+                {lessonData.type === 'Video' && (
+                  <div className="mt-5">
+                    <label className="mb-2 block font-semibold">
+                      Video URL
+                    </label>
+
+                    <input
+                      type="url"
+                      name="videoUrl"
+                      value={lessonData.videoUrl}
+                      onChange={handleChange}
+                      placeholder="https://example.com/video"
+                      required
+                      className="w-full rounded-lg border border-gray-300 px-4 py-3"
+                    />
+                  </div>
+                )}
+
+                {/* PDF or Document Upload */}
+                {lessonData.type === 'PDF Material' && (
+                  <div className="mt-5">
+                    <label className="mb-2 block font-semibold">
+                      Upload PDF or Material
+                    </label>
+
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx"
+                      onChange={handleFileChange}
+                      className="block w-full rounded-lg border border-gray-300 p-3"
+                    />
+
+                    {currentFile && !lessonFile && (
+                      <p className="mt-2 text-sm text-gray-600">
+                        Current file: {getFileName(currentFile)}
+                      </p>
+                    )}
+
+                    {lessonFile && (
+                      <p className="mt-2 text-sm text-green-700">
+                        Selected: {lessonFile.name}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Text Lesson Content */}
+                {lessonData.type === 'Text Lesson' && (
+                  <div className="mt-5">
+                    <label className="mb-2 block font-semibold">
+                      Lesson Content
+                    </label>
+
+                    <textarea
+                      name="content"
+                      value={lessonData.content}
+                      onChange={handleChange}
+                      rows="5"
+                      placeholder="Enter lesson content"
+                      className="w-full rounded-lg border border-gray-300 px-4 py-3"
+                    />
+                  </div>
+                )}
+
+                {/* Duration */}
+                <div className="mt-5">
                   <label className="mb-2 block font-semibold">
-                    Lesson Title
+                    Duration (Minutes)
                   </label>
 
                   <input
-                    type="text"
-                    name="title"
-                    value={lessonData.title}
+                    type="number"
+                    name="duration"
+                    min="0"
+                    value={lessonData.duration}
                     onChange={handleChange}
-                    placeholder="Enter lesson title"
-                    required
-                    className="w-full rounded-lg border border-gray-300 px-4 py-3"
+                    placeholder="Enter duration"
+                    className="w-full max-w-md rounded-lg border border-gray-300 px-4 py-3"
                   />
                 </div>
 
-                <div>
-                  <label className="mb-2 block font-semibold">
-                    Lesson Type
-                  </label>
-
-                  <select
-                    name="type"
-                    value={lessonData.type}
-                    onChange={handleTypeChange}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-3"
-                  >
-                    <option value="Video">Video</option>
-                    <option value="PDF Material">PDF Material</option>
-                    <option value="Text Lesson">Text Lesson</option>
-                  </select>
-                </div>
-
-              </div>
-
-              {/* Video URL */}
-              {lessonData.type === 'Video' && (
+                {/* Lesson Description */}
                 <div className="mt-5">
                   <label className="mb-2 block font-semibold">
-                    Video URL
-                  </label>
-
-                  <input
-                    type="url"
-                    name="videoUrl"
-                    value={lessonData.videoUrl}
-                    onChange={handleChange}
-                    placeholder="https://example.com/video"
-                    required
-                    className="w-full rounded-lg border border-gray-300 px-4 py-3"
-                  />
-                </div>
-              )}
-
-              {/* PDF or Document Upload */}
-              {lessonData.type === 'PDF Material' && (
-                <div className="mt-5">
-                  <label className="mb-2 block font-semibold">
-                    Upload PDF or Material
-                  </label>
-
-                  <input
-                    type="file"
-                    accept=".pdf,.doc,.docx"
-                    onChange={handleFileChange}
-                    className="block w-full rounded-lg border border-gray-300 p-3"
-                  />
-
-                  {currentFile && !lessonFile && (
-                    <p className="mt-2 text-sm text-gray-600">
-                      Current file: {getFileName(currentFile)}
-                    </p>
-                  )}
-
-                  {lessonFile && (
-                    <p className="mt-2 text-sm text-green-700">
-                      Selected: {lessonFile.name}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Text Lesson Content */}
-              {lessonData.type === 'Text Lesson' && (
-                <div className="mt-5">
-                  <label className="mb-2 block font-semibold">
-                    Lesson Content
+                    Lesson Description
                   </label>
 
                   <textarea
-                    name="content"
-                    value={lessonData.content}
+                    name="description"
+                    value={lessonData.description}
                     onChange={handleChange}
-                    rows="5"
-                    placeholder="Enter lesson content"
+                    rows="3"
+                    placeholder="Describe this lesson"
+                    required
                     className="w-full rounded-lg border border-gray-300 px-4 py-3"
                   />
                 </div>
-              )}
 
-              {/* Duration */}
-              <div className="mt-5">
-                <label className="mb-2 block font-semibold">
-                  Duration (Minutes)
-                </label>
-
-                <input
-                  type="number"
-                  name="duration"
-                  min="0"
-                  value={lessonData.duration}
-                  onChange={handleChange}
-                  placeholder="Enter duration"
-                  className="w-full max-w-md rounded-lg border border-gray-300 px-4 py-3"
-                />
-              </div>
-
-              {/* Lesson Description */}
-              <div className="mt-5">
-                <label className="mb-2 block font-semibold">
-                  Lesson Description
-                </label>
-
-                <textarea
-                  name="description"
-                  value={lessonData.description}
-                  onChange={handleChange}
-                  rows="3"
-                  placeholder="Describe this lesson"
-                  required
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3"
-                />
-              </div>
-
-              {/* Message */}
-              {message && (
-                <p className={`mt-4 rounded-lg p-3 text-sm ${
-                  messageType === 'success'
-                    ? 'bg-green-50 text-green-700'
-                    : 'bg-red-50 text-red-600'
-                }`}>
-                  {message}
-                </p>
-              )}
-
-              {/* Buttons */}
-              <div className="mt-5 flex flex-wrap gap-3">
-
-                <button
-                  type="submit"
-                  disabled={saving || !selectedCourse}
-                  className="rounded-lg bg-primary px-6 py-3 font-semibold text-white hover:bg-deep-blue disabled:opacity-50"
-                >
-                  {saving
-                    ? 'Saving...'
-                    : editingId
-                      ? 'Update Lesson'
-                      : 'Add Lesson'}
-                </button>
-
-                {editingId && (
-                  <button
-                    type="button"
-                    onClick={handleCancel}
-                    disabled={saving}
-                    className="rounded-lg border border-gray-300 px-6 py-3 font-semibold text-gray-600"
-                  >
-                    Cancel
-                  </button>
+                {/* Message */}
+                {message && (
+                  <p className={`mt-4 rounded-lg p-3 text-sm ${
+                    messageType === 'success'
+                      ? 'bg-green-50 text-green-700'
+                      : 'bg-red-50 text-red-600'
+                  }`}>
+                    {message}
+                  </p>
                 )}
 
-              </div>
+                {/* Buttons */}
+                <div className="mt-5 flex flex-wrap gap-3">
 
+                  <button
+                    type="submit"
+                    disabled={saving || !selectedCourse}
+                    className="rounded-lg bg-primary px-6 py-3 font-semibold text-white hover:bg-deep-blue disabled:opacity-50"
+                  >
+                    {saving
+                      ? 'Saving...'
+                      : editingId
+                        ? 'Update Lesson'
+                        : 'Add Lesson'}
+                  </button>
+
+                  {editingId && (
+                    <button
+                      type="button"
+                      onClick={handleCancel}
+                      disabled={saving}
+                      className="rounded-lg border border-gray-300 px-6 py-3 font-semibold text-gray-600"
+                    >
+                      Cancel
+                    </button>
+                  )}
+
+                </div>
+
+              </fieldset>
             </form>
           </div>
 

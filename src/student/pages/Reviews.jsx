@@ -1,36 +1,16 @@
-
 import React, { useState } from 'react'
+import { addReviewAPI, updateReviewAPI, deleteReviewAPI } from '../../services/allAPI'
 
-import {
-  addReviewAPI,
-  updateReviewAPI,
-  deleteReviewAPI
-} from '../../services/allAPI'
-
-function Reviews({
-  courseId,
-  isEnrolled,
-  reviews = [],
-  rating,
-  totalReviews,
-  onRefresh
-}) {
-
-  // New review form states
+function Reviews({ courseId, isEnrolled, reviews = [], rating, totalReviews, onRefresh }) {
   const [newRating, setNewRating] = useState(5)
   const [comment, setComment] = useState('')
-
-  // Edit review states
   const [editingId, setEditingId] = useState(null)
   const [editRating, setEditRating] = useState(5)
   const [editComment, setEditComment] = useState('')
-
-  // Status states
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
-  // Get logged-in user
   const getLoggedUser = () => {
     try {
       return JSON.parse(sessionStorage.getItem('user') || 'null')
@@ -40,23 +20,16 @@ function Reviews({
   }
 
   const user = getLoggedUser()
-
   const canReview = isEnrolled && user?.role === 'student'
-
-  // Get current user's ID
   const currentUserId = user?._id || user?.id || user?.userId
 
-  // Find current student's review
   const myReview = reviews.find(review => {
     const studentId = review.student?._id || review.student
-
     return String(studentId) === String(currentUserId)
   })
 
-  // Display rating stars
-  const renderStars = (value) => {
+  const renderStars = value => {
     const safeRating = Math.max(0, Math.min(5, Number(value) || 0))
-
     return (
       <span className="text-yellow-500 text-lg">
         {'★'.repeat(safeRating)}
@@ -65,10 +38,8 @@ function Reviews({
     )
   }
 
-  // Add review
   const handleAddReview = async (e) => {
     e.preventDefault()
-
     setError('')
     setMessage('')
 
@@ -79,7 +50,6 @@ function Reviews({
 
     try {
       setLoading(true)
-
       const response = await addReviewAPI({
         course: courseId,
         rating: Number(newRating),
@@ -87,19 +57,14 @@ function Reviews({
       })
 
       if (!response || response?.response) {
-        setError(
-          response?.response?.data?.message ||
-          'Failed to add review.'
-        )
+        setError(response?.response?.data?.message || 'Failed to add review.')
         return
       }
 
       setComment('')
       setNewRating(5)
       setMessage('Review added successfully!')
-
       await onRefresh?.()
-
     } catch (err) {
       console.log('Add review error:', err)
       setError('Something went wrong while adding your review.')
@@ -108,20 +73,16 @@ function Reviews({
     }
   }
 
-  // Start editing
   const handleEdit = (review) => {
     setEditingId(review._id)
     setEditRating(review.rating)
     setEditComment(review.comment)
-
     setError('')
     setMessage('')
   }
 
-  // Update review
   const handleUpdateReview = async (e) => {
     e.preventDefault()
-
     setError('')
     setMessage('')
 
@@ -132,25 +93,19 @@ function Reviews({
 
     try {
       setLoading(true)
-
       const response = await updateReviewAPI(editingId, {
         rating: Number(editRating),
         comment: editComment.trim()
       })
 
       if (!response || response?.response) {
-        setError(
-          response?.response?.data?.message ||
-          'Failed to update review.'
-        )
+        setError(response?.response?.data?.message || 'Failed to update review.')
         return
       }
 
       setEditingId(null)
       setMessage('Review updated successfully!')
-
       await onRefresh?.()
-
     } catch (err) {
       console.log('Update review error:', err)
       setError('Something went wrong while updating your review.')
@@ -159,36 +114,24 @@ function Reviews({
     }
   }
 
-  // Delete review
   const handleDeleteReview = async (reviewId) => {
-
-    const confirmDelete = window.confirm(
-      'Are you sure you want to delete your review?'
-    )
-
-    if (!confirmDelete) return
+    if (!window.confirm('Are you sure you want to delete your review?')) return
 
     setError('')
     setMessage('')
 
     try {
       setLoading(true)
-
       const response = await deleteReviewAPI(reviewId)
 
       if (!response || response?.response) {
-        setError(
-          response?.response?.data?.message ||
-          'Failed to delete review.'
-        )
+        setError(response?.response?.data?.message || 'Failed to delete review.')
         return
       }
 
       setEditingId(null)
       setMessage('Review deleted successfully!')
-
       await onRefresh?.()
-
     } catch (err) {
       console.log('Delete review error:', err)
       setError('Something went wrong while deleting your review.')
@@ -199,43 +142,22 @@ function Reviews({
 
   return (
     <div className="bg-white shadow-sm rounded-xl p-6">
+      <h2 className="font-bold text-xl">Student Reviews</h2>
 
-      <h2 className="font-bold text-xl">
-        Student Reviews
-      </h2>
-
-      {/* Course Rating Summary */}
       <div className="flex items-center gap-3 mt-5">
-
-        <h3 className="text-4xl font-extrabold">
-          {Number(rating || 0).toFixed(1)}
-        </h3>
-
+        <h3 className="text-4xl font-extrabold">{Number(rating || 0).toFixed(1)}</h3>
         <div>
           {renderStars(rating)}
-
-          <p className="text-xs text-gray-500">
-            {totalReviews} Reviews
-          </p>
+          <p className="text-xs text-gray-500">{totalReviews} Reviews</p>
         </div>
-
       </div>
 
       <hr className="my-5" />
 
-      {/* Add Review Form */}
       {canReview && !myReview && (
-
         <form onSubmit={handleAddReview} className="mb-6">
-
-          <h3 className="font-semibold text-gray-700">
-            Write a Review
-          </h3>
-
-          <label className="block text-sm text-gray-600 mt-3 mb-2">
-            Your Rating
-          </label>
-
+          <h3 className="font-semibold text-gray-700">Write a Review</h3>
+          <label className="block text-sm text-gray-600 mt-3 mb-2">Your Rating</label>
           <select
             value={newRating}
             onChange={e => setNewRating(Number(e.target.value))}
@@ -247,7 +169,6 @@ function Reviews({
             <option value="2">2 - Fair</option>
             <option value="1">1 - Poor</option>
           </select>
-
           <textarea
             value={comment}
             onChange={e => setComment(e.target.value)}
@@ -255,7 +176,6 @@ function Reviews({
             rows="4"
             className="w-full border rounded-lg p-3 mt-3 outline-none focus:border-primary"
           />
-
           <button
             type="submit"
             disabled={loading}
@@ -263,23 +183,15 @@ function Reviews({
           >
             {loading ? 'Submitting...' : 'Submit Review'}
           </button>
-
         </form>
       )}
 
-      {/* Existing User's Review */}
       {canReview && myReview && (
-
         <div className="mb-6 bg-lavender p-4 rounded-lg">
-
-          <h3 className="font-semibold">
-            Your Review
-          </h3>
+          <h3 className="font-semibold">Your Review</h3>
 
           {editingId === myReview._id ? (
-
             <form onSubmit={handleUpdateReview} className="mt-3">
-
               <select
                 value={editRating}
                 onChange={e => setEditRating(Number(e.target.value))}
@@ -291,16 +203,13 @@ function Reviews({
                 <option value="2">2 - Fair</option>
                 <option value="1">1 - Poor</option>
               </select>
-
               <textarea
                 value={editComment}
                 onChange={e => setEditComment(e.target.value)}
                 rows="3"
                 className="w-full border rounded-lg p-3 mt-3"
               />
-
               <div className="flex gap-3 mt-3">
-
                 <button
                   type="submit"
                   disabled={loading}
@@ -308,7 +217,6 @@ function Reviews({
                 >
                   {loading ? 'Saving...' : 'Save Changes'}
                 </button>
-
                 <button
                   type="button"
                   disabled={loading}
@@ -317,22 +225,13 @@ function Reviews({
                 >
                   Cancel
                 </button>
-
               </div>
-
             </form>
-
           ) : (
-
             <>
               {renderStars(myReview.rating)}
-
-              <p className="text-gray-600 mt-2">
-                {myReview.comment}
-              </p>
-
+              <p className="text-gray-600 mt-2">{myReview.comment}</p>
               <div className="flex gap-4 mt-3">
-
                 <button
                   type="button"
                   disabled={loading}
@@ -341,7 +240,6 @@ function Reviews({
                 >
                   Edit
                 </button>
-
                 <button
                   type="button"
                   disabled={loading}
@@ -350,15 +248,12 @@ function Reviews({
                 >
                   Delete
                 </button>
-
               </div>
             </>
           )}
-
         </div>
       )}
 
-      {/* Enrollment Messages */}
       {!user && (
         <p className="text-sm text-gray-500 mb-4">
           Log in as a student and enroll in this course to write a review.
@@ -371,57 +266,23 @@ function Reviews({
         </p>
       )}
 
-      {/* Success and Error Messages */}
-      {error && (
-        <p className="text-red-600 text-sm mt-3">
-          {error}
-        </p>
-      )}
-
-      {message && (
-        <p className="text-green-600 text-sm mt-3">
-          {message}
-        </p>
-      )}
+      {error && <p className="text-red-600 text-sm mt-3">{error}</p>}
+      {message && <p className="text-green-600 text-sm mt-3">{message}</p>}
 
       <hr className="my-5" />
-
-      {/* All Reviews */}
-      <h3 className="font-semibold mb-4">
-        All Student Reviews
-      </h3>
+      <h3 className="font-semibold mb-4">All Student Reviews</h3>
 
       {reviews.length > 0 ? (
-
         reviews.map(review => (
-
-          <div
-            key={review._id}
-            className="mb-5 last:mb-0 border-b pb-4 last:border-0"
-          >
-
-            <h4 className="font-bold">
-              {review.student?.username || 'Student'}
-            </h4>
-
+          <div key={review._id} className="mb-5 last:mb-0 border-b pb-4 last:border-0">
+            <h4 className="font-bold">{review.student?.username || 'Student'}</h4>
             {renderStars(review.rating)}
-
-            <p className="text-gray-500 text-sm mt-2">
-              {review.comment}
-            </p>
-
+            <p className="text-gray-500 text-sm mt-2">{review.comment}</p>
           </div>
-
         ))
-
       ) : (
-
-        <p className="text-gray-500 text-sm">
-          No student reviews available yet.
-        </p>
-
+        <p className="text-gray-500 text-sm">No student reviews available yet.</p>
       )}
-
     </div>
   )
 }

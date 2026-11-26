@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react'
 import { getInstructorReviewsAPI } from '../../services/allAPI'
 import InstructorHeader from '../components/InstructorHeader'
@@ -8,7 +7,6 @@ function InstructorReviews() {
   const [reviews, setReviews] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-
   const [searchKey, setSearchKey] = useState('')
   const [selectedCourse, setSelectedCourse] = useState('All')
   const [selectedRating, setSelectedRating] = useState('All')
@@ -22,9 +20,7 @@ function InstructorReviews() {
       const response = await getInstructorReviewsAPI()
 
       if (response?.response) {
-        setError(
-          response.response.data?.message || 'Failed to load reviews.'
-        )
+        setError(response.response.data?.message || 'Failed to load reviews.')
         return
       }
 
@@ -44,10 +40,8 @@ function InstructorReviews() {
       }))
 
       setReviews(reviewData)
-
     } catch (error) {
       console.error('Error loading reviews:', error)
-
       setError(
         error.response?.data?.message ||
         'Failed to load reviews. Please try again.'
@@ -62,29 +56,21 @@ function InstructorReviews() {
   }, [])
 
   // Get course names from actual reviews
-  const courses = [
-    ...new Set(reviews.map(review => review.course))
-  ]
+  const courses = [...new Set(reviews.map(review => review.course))]
 
   // Review statistics
   const totalReviews = reviews.length
+  const averageRating = totalReviews > 0
+    ? (
+        reviews.reduce((total, review) => total + review.rating, 0) /
+        totalReviews
+      ).toFixed(1)
+    : '0.0'
 
-  const averageRating =
-    totalReviews > 0
-      ? (
-          reviews.reduce((total, review) => total + review.rating, 0) /
-          totalReviews
-        ).toFixed(1)
-      : '0.0'
-
-  const positiveReviews = reviews.filter(
-    review => review.rating >= 4
-  ).length
-
-  const positivePercentage =
-    totalReviews > 0
-      ? Math.round((positiveReviews / totalReviews) * 100)
-      : 0
+  const positiveReviews = reviews.filter(review => review.rating >= 4).length
+  const positivePercentage = totalReviews > 0
+    ? Math.round((positiveReviews / totalReviews) * 100)
+    : 0
 
   // Search and filter reviews
   const filteredReviews = reviews.filter(review => {
@@ -96,8 +82,7 @@ function InstructorReviews() {
       selectedCourse === 'All' || review.course === selectedCourse
 
     const matchesRating =
-      selectedRating === 'All' ||
-      review.rating === Number(selectedRating)
+      selectedRating === 'All' || review.rating === Number(selectedRating)
 
     return matchesSearch && matchesCourse && matchesRating
   })
@@ -108,27 +93,22 @@ function InstructorReviews() {
     setSelectedRating('All')
   }
 
-  const renderStars = rating => {
-    return (
-      <span className="text-lg tracking-wide text-yellow-500">
-        {'★'.repeat(rating)}
-        {'☆'.repeat(5 - rating)}
-      </span>
-    )
-  }
+  const renderStars = rating => (
+    <span className="text-lg tracking-wide text-yellow-500">
+      {'★'.repeat(rating)}
+      {'☆'.repeat(5 - rating)}
+    </span>
+  )
 
   return (
     <div>
       <InstructorHeader />
-
       <div className="flex">
         <InstructorSidebar />
-
         <main className="min-w-0 flex-1 bg-gray-50 p-8">
           <h1 className="text-3xl font-bold text-navy">
             Course Reviews
           </h1>
-
           <p className="mt-2 text-gray-500">
             Read student feedback about your courses.
           </p>
@@ -137,11 +117,9 @@ function InstructorReviews() {
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <p className="text-sm text-gray-500">Average Rating</p>
-
               <h2 className="mt-2 text-4xl font-bold text-yellow-500">
                 {averageRating} / 5
               </h2>
-
               <p className="mt-2 text-yellow-500">
                 {renderStars(Math.round(Number(averageRating)))}
               </p>
@@ -149,7 +127,6 @@ function InstructorReviews() {
 
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <p className="text-sm text-gray-500">Total Reviews</p>
-
               <h2 className="mt-2 text-4xl font-bold text-primary">
                 {totalReviews}
               </h2>
@@ -157,11 +134,9 @@ function InstructorReviews() {
 
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <p className="text-sm text-gray-500">Positive Reviews</p>
-
               <h2 className="mt-2 text-4xl font-bold text-green-600">
                 {positivePercentage}%
               </h2>
-
               <p className="mt-2 text-sm text-gray-500">
                 Ratings of 4 stars or above
               </p>
@@ -173,7 +148,6 @@ function InstructorReviews() {
             <h2 className="text-lg font-bold text-navy">
               Search and Filter Reviews
             </h2>
-
             <div className="mt-5 grid gap-4 md:grid-cols-3">
               <input
                 type="text"
@@ -183,13 +157,8 @@ function InstructorReviews() {
                 className="rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-primary"
               />
 
-              <select
-                value={selectedCourse}
-                onChange={e => setSelectedCourse(e.target.value)}
-                className="rounded-lg border border-gray-300 px-4 py-3"
-              >
+              <select value={selectedCourse} onChange={e => setSelectedCourse(e.target.value)} className="rounded-lg border border-gray-300 px-4 py-3">
                 <option value="All">All Courses</option>
-
                 {courses.map(course => (
                   <option key={course} value={course}>
                     {course}
@@ -197,11 +166,7 @@ function InstructorReviews() {
                 ))}
               </select>
 
-              <select
-                value={selectedRating}
-                onChange={e => setSelectedRating(e.target.value)}
-                className="rounded-lg border border-gray-300 px-4 py-3"
-              >
+              <select value={selectedRating} onChange={e => setSelectedRating(e.target.value)}className="rounded-lg border border-gray-300 px-4 py-3">
                 <option value="All">All Ratings</option>
                 <option value="5">5 Stars</option>
                 <option value="4">4 Stars</option>
@@ -226,7 +191,6 @@ function InstructorReviews() {
               <h2 className="text-xl font-bold text-navy">
                 Student Reviews
               </h2>
-
               <span className="text-sm text-gray-500">
                 {filteredReviews.length} review(s) found
               </span>
@@ -239,7 +203,6 @@ function InstructorReviews() {
             ) : error ? (
               <div className="rounded-xl bg-white p-8 text-center shadow-sm">
                 <p className="text-red-500">{error}</p>
-
                 <button
                   onClick={getReviews}
                   className="mt-3 font-semibold text-primary hover:underline"
@@ -259,15 +222,12 @@ function InstructorReviews() {
                         <h3 className="font-bold text-navy">
                           {review.studentName}
                         </h3>
-
                         <p className="mt-1 text-sm text-gray-500">
                           {review.course} · {review.date}
                         </p>
                       </div>
-
                       {renderStars(review.rating)}
                     </div>
-
                     <p className="mt-4 leading-7 text-gray-600">
                       {review.comment}
                     </p>
@@ -279,7 +239,6 @@ function InstructorReviews() {
                     <p className="font-semibold text-gray-600">
                       No reviews found.
                     </p>
-
                     <p className="mt-2 text-sm text-gray-500">
                       Try changing your search or filters.
                     </p>
