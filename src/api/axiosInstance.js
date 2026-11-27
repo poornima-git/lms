@@ -2,7 +2,7 @@
 import axios from 'axios'
 
 const axiosInstance = axios.create({
-    baseURL: "https://lms-backend-we0d.onrender.com",
+    baseURL: "http://localhost:3000",
     timeout: 10000
 })
 

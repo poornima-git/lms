@@ -131,6 +131,17 @@ export const getQuizResultsAPI = async (quizId) => {
     return await apiService("GET", `/instructor/quizzes/${quizId}/results`, {})
 }
 
+// Generate quiz questions using AI
+export const generateAIQuizAPI = async (quizData) => {
+    return await apiService(
+        "POST",
+        "/instructor/quizzes/ai-generate",
+        quizData,
+        {},
+        90000
+    )
+}
+
 
 // ================= CERTIFICATE APIs =================
 

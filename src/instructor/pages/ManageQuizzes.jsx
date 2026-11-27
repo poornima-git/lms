@@ -10,7 +10,8 @@ import {
   getQuizResultsAPI,
   addQuizAPI,
   updateQuizAPI,
-  deleteQuizAPI
+  deleteQuizAPI,
+  generateAIQuizAPI
 } from '../../services/allAPI'
 
 function ManageQuizzes() {
@@ -38,6 +39,15 @@ function ManageQuizzes() {
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+
+  // AI Quiz Generator state
+  const [aiData, setAiData] = useState({
+    topic: '',
+    numberOfQuestions: 5,
+    difficulty: 'Intermediate'
+  })
+
+  const [generatingAI, setGeneratingAI] = useState(false)
 
   // Load instructor courses and their quizzes
   const loadData = async () => {
@@ -159,7 +169,7 @@ function ManageQuizzes() {
   const getCourseName = (courseId) => {
 
     const course = courses.find(
-      item => String(item._id) === String(courseId)
+      item => String(item._id) === String(courseId?._id || courseId)
     )
 
     return course ? course.title : 'Unknown Course'
@@ -205,8 +215,122 @@ function ManageQuizzes() {
     }))
   }
 
-  // Add a question
+  // Handle AI input changes
+  const handleAIChange = (e) => {
+
+    const { name, value } = e.target
+
+    setAiData(prev => ({
+      ...prev,
+      [name]: value
+    }))
+  }
+
+  // Generate quiz questions using AI
+  const handleGenerateAIQuiz = async () => {
+
+    setMessage('')
+
+    if (!quizData.courseId) {
+      setMessage('Please select a course first.')
+      return
+    }
+
+    if (!aiData.topic.trim()) {
+      setMessage('Please enter a topic for AI quiz generation.')
+      return
+    }
+
+    if (
+      Number(aiData.numberOfQuestions) < 1 ||
+      Number(aiData.numberOfQuestions) > 20
+    ) {
+      setMessage('Select between 1 and 20 questions.')
+      return
+    }
+
+    setGeneratingAI(true)
+
+    try {
+
+      const response = await generateAIQuizAPI({
+        courseId: quizData.courseId,
+        topic: aiData.topic.trim(),
+        numberOfQuestions: Number(aiData.numberOfQuestions),
+        difficulty: aiData.difficulty
+      })
+
+      if (response?.response) {
+        setMessage(
+          response.response.data?.message ||
+          'Unable to generate questions. Please try again.'
+        )
+        return
+      }
+
+      const generatedQuestions = response?.data?.questions
+
+      if (
+        !Array.isArray(generatedQuestions) ||
+        generatedQuestions.length === 0
+      ) {
+        setMessage('AI did not return valid questions. Please try again.')
+        return
+      }
+
+      // Validate and format generated questions
+      const formattedQuestions = generatedQuestions
+        .filter(question => (
+          question.question &&
+          Array.isArray(question.options) &&
+          question.options.length === 4 &&
+          question.options.every(option =>
+            typeof option === 'string' && option.trim()
+          ) &&
+          Number.isInteger(Number(question.correctAnswer)) &&
+          Number(question.correctAnswer) >= 0 &&
+          Number(question.correctAnswer) <= 3
+        ))
+        .map((question, index) => ({
+          id: Date.now() + index + Math.random(),
+          question: question.question.trim(),
+          options: question.options.map(option => option.trim()),
+          correctAnswer: Number(question.correctAnswer),
+          marks: Number(question.marks) > 0
+            ? Number(question.marks)
+            : 1
+        }))
+
+      if (formattedQuestions.length === 0) {
+        setMessage('AI generated questions in an invalid format. Please try again.')
+        return
+      }
+
+      setQuestions(prev => [
+        ...prev,
+        ...formattedQuestions
+      ])
+
+      setQuestionData(initialQuestion)
+
+      setMessage(
+        `${formattedQuestions.length} AI-generated questions added successfully. Review them before saving.`
+      )
+
+    } catch (error) {
+
+      console.error('AI Quiz Generation Error:', error)
+      setMessage('Something went wrong while generating questions.')
+
+    } finally {
+      setGeneratingAI(false)
+    }
+  }
+
+  // Add a question manually
   const handleAddQuestion = () => {
+
+    setMessage('')
 
     if (!questionData.question.trim()) {
       setMessage('Please enter the question.')
@@ -366,12 +490,12 @@ function ManageQuizzes() {
 
     setQuizData({
       title: quiz.title,
-      courseId: quiz.courseId || quiz.course,
+      courseId: quiz.courseId?._id || quiz.courseId || quiz.course?._id || quiz.course,
       timeLimit: quiz.timeLimit || ''
     })
 
-    const existingQuestions = (quiz.questions || []).map(question => ({
-      id: question._id || Date.now() + Math.random(),
+    const existingQuestions = (quiz.questions || []).map((question, index) => ({
+      id: question._id || Date.now() + index + Math.random(),
       question: question.question,
       options: [...question.options],
       correctAnswer: Number(question.correctAnswer),
@@ -473,6 +597,12 @@ function ManageQuizzes() {
 
     setQuestions([])
     setQuestionData(initialQuestion)
+
+    setAiData({
+      topic: '',
+      numberOfQuestions: 5,
+      difficulty: 'Intermediate'
+    })
   }
 
   return (
@@ -625,11 +755,119 @@ function ManageQuizzes() {
 
               </div>
 
-              {/* Add Question */}
+              {/* AI Quiz Generator */}
+              <div className="mt-8 rounded-xl border border-purple-200 bg-purple-50 p-5">
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+
+                  <div>
+                    <h3 className="text-lg font-bold text-purple-900">
+                      AI Quiz Generator
+                    </h3>
+
+                    <p className="mt-1 text-sm text-purple-700">
+                      Generate multiple-choice questions using AI.
+                    </p>
+                  </div>
+
+                  <span className="rounded-full bg-purple-100 px-3 py-1 text-xs font-semibold text-purple-800">
+                    Gemini AI
+                  </span>
+
+                </div>
+
+                <div className="mt-5">
+
+                  <label className="mb-2 block font-semibold text-gray-700">
+                    Topic
+                  </label>
+
+                  <input
+                    type="text"
+                    name="topic"
+                    value={aiData.topic}
+                    onChange={handleAIChange}
+                    placeholder="Example: React Hooks, JavaScript ES6, Node.js"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3"
+                  />
+
+                </div>
+
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+
+                  <div>
+
+                    <label className="mb-2 block font-semibold text-gray-700">
+                      Number of Questions
+                    </label>
+
+                    <select
+                      name="numberOfQuestions"
+                      value={aiData.numberOfQuestions}
+                      onChange={handleAIChange}
+                      className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3"
+                    >
+
+                      <option value={5}>5 Questions</option>
+                      <option value={10}>10 Questions</option>
+                      <option value={15}>15 Questions</option>
+                      <option value={20}>20 Questions</option>
+
+                    </select>
+
+                  </div>
+
+                  <div>
+
+                    <label className="mb-2 block font-semibold text-gray-700">
+                      Difficulty
+                    </label>
+
+                    <select
+                      name="difficulty"
+                      value={aiData.difficulty}
+                      onChange={handleAIChange}
+                      className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3"
+                    >
+
+                      <option value="Beginner">Beginner</option>
+                      <option value="Intermediate">Intermediate</option>
+                      <option value="Advanced">Advanced</option>
+
+                    </select>
+
+                  </div>
+
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleGenerateAIQuiz}
+                  disabled={
+                    generatingAI ||
+                    !quizData.courseId ||
+                    !aiData.topic.trim()
+                  }
+                  className="mt-5 rounded-lg bg-purple-700 px-6 py-3 font-semibold text-white hover:bg-purple-800 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+
+                  {generatingAI
+                    ? 'Generating Questions...'
+                    : 'Generate Questions with AI'}
+
+                </button>
+
+                <p className="mt-3 text-xs text-purple-700">
+                  Generated questions will be added below. Review and edit them before saving your quiz.
+                </p>
+
+              </div>
+
+              {/* Add Question Manually */}
               <div className="mt-8">
 
                 <h3 className="text-lg font-bold text-navy">
-                  Add Questions
+                  Add Questions Manually
                 </h3>
 
                 <div className="mt-4 rounded-lg border border-gray-200 p-5">
@@ -749,11 +987,24 @@ function ManageQuizzes() {
                               {index + 1}. {question.question}
                             </p>
 
-                            <p className="mt-2 text-sm text-gray-500">
-                              Correct Answer: {question.options[question.correctAnswer]}
-                            </p>
+                            <div className="mt-2 space-y-1 text-sm text-gray-500">
 
-                            <p className="mt-1 text-sm text-gray-500">
+                              {question.options.map((option, optionIndex) => (
+
+                                <p key={optionIndex}>
+                                  {String.fromCharCode(65 + optionIndex)}. {option}
+                                  {Number(question.correctAnswer) === optionIndex && (
+                                    <span className="ml-2 font-semibold text-green-600">
+                                      (Correct Answer)
+                                    </span>
+                                  )}
+                                </p>
+
+                              ))}
+
+                            </div>
+
+                            <p className="mt-2 text-sm text-gray-500">
                               Marks: {question.marks}
                             </p>
 
@@ -806,6 +1057,7 @@ function ManageQuizzes() {
                 type="submit"
                 disabled={
                   saving ||
+                  generatingAI ||
                   courses.length === 0 ||
                   !quizData.courseId
                 }
