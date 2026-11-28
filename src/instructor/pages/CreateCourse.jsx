@@ -230,7 +230,28 @@ function CreateCourse() {
                   </div>
                 )}
 
-                <input type="file" accept="image/png,image/jpeg" onChange={handleImageChange} className="mt-4 max-w-full" />
+                <div className="mt-4 flex flex-col items-center justify-center">
+                    <input
+                      id="courseThumbnail"
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      onChange={handleImageChange}
+                      className="hidden"
+                    />
+
+                    <label
+                      htmlFor="courseThumbnail"
+                      className="flex cursor-pointer items-center justify-center gap-3"
+                    >
+                      <span className="rounded-md border border-gray-300 bg-gray-100 px-3 py-1.5 text-sm text-gray-800 hover:bg-gray-200">
+                        Choose File
+                      </span>
+
+                      <span className="max-w-[200px] truncate text-sm text-gray-600">
+                        {thumbnail ? thumbnail.name : 'No file chosen'}
+                      </span>
+                    </label>
+                  </div>
                 {thumbnail && <p className="mt-3 text-sm text-green-700">Selected: {thumbnail.name}</p>}
               </div>
             </div>
